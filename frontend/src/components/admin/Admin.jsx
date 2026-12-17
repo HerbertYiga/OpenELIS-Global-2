@@ -68,6 +68,7 @@ import ModulesAdminPage from "../../modules/ModulesAdminPage";
 import StuckAnalyzerEvents from "./StuckAnalyzerEvents";
 import MicrobiologyReferenceAdmin from "./microbiologyReference/MicrobiologyReferenceAdmin";
 import MacroLibraryPage from "./textMacro/MacroLibraryPage";
+import PatientFormLayoutEditor from "./patientFormLayout/PatientFormLayoutEditor";
 
 function Admin() {
   const { path } = useRouteMatch();
@@ -75,6 +76,10 @@ function Admin() {
   return (
     <Switch>
       <Route path={`${path}/MacroLibrary`} component={MacroLibraryPage} />
+      <Route
+        path={`${path}/patientFormLayout`}
+        component={PatientFormLayoutEditor}
+      />
       <Route
         path={`${path}/MicrobiologyReference/:section/:detailId?`}
         component={MicrobiologyReferenceAdmin}

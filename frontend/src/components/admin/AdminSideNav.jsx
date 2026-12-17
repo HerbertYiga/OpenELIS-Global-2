@@ -735,6 +735,13 @@ export default function AdminSideNav({ isTrainingInstallation = false }) {
         <FormattedMessage id="resultreporting.browse.title" />
       </SideNavLink>
       <SideNavLink
+        data-cy="patientFormLayout"
+        renderIcon={User}
+        {...navProps(`${path}/patientFormLayout`)}
+      >
+        <FormattedMessage id="admin.patientFormLayout.title" />
+      </SideNavLink>
+      <SideNavLink
         data-cy="userMgmnt"
         renderIcon={User}
         {...navProps(`${path}/userManagement`)}

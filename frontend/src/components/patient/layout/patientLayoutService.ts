@@ -6,7 +6,10 @@
 // admin saves one, the backend returns 204 and we render from
 // ConfigurationProperties exactly like slice 1 did.
 
-import { getFromOpenElisServer } from "../../utils/Utils";
+import {
+  getFromOpenElisServer,
+  putToOpenElisServerJsonResponse,
+} from "../../utils/Utils";
 import type { PatientLayout } from "./types";
 
 const ENDPOINT = "/rest/patient-layout";
@@ -41,6 +44,39 @@ export function fetchPatientLayout(): Promise<FetchPatientLayoutResult> {
       });
     } catch {
       resolve({ status: "error" });
+    }
+  });
+}
+
+export type SaveLayoutResult = { ok: true } | { ok: false; status: number };
+
+/**
+ * Persists the layout as the active one. The backend is ADMIN-only; a
+ * non-admin caller will see `ok: false` with status 403. On success the
+ * backend echoes the saved JSON; we ignore the body.
+ */
+export function savePatientLayout(
+  layout: PatientLayout,
+): Promise<SaveLayoutResult> {
+  return new Promise((resolve) => {
+    try {
+      putToOpenElisServerJsonResponse(
+        ENDPOINT,
+        JSON.stringify(layout),
+        (response: unknown) => {
+          const status =
+            typeof (response as { status?: number })?.status === "number"
+              ? (response as { status: number }).status
+              : 200;
+          if (status >= 200 && status < 300) {
+            resolve({ ok: true });
+          } else {
+            resolve({ ok: false, status });
+          }
+        },
+      );
+    } catch {
+      resolve({ ok: false, status: 0 });
     }
   });
 }
