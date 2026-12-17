@@ -45,6 +45,8 @@ import {
   PatientFormContextProvider,
   type PatientFormContextValue,
 } from "./layout/PatientFormContext";
+import { fetchPatientLayout } from "./layout/patientLayoutService";
+import type { PatientLayout } from "./layout/types";
 
 type ConfigurationItem = {
   id?: string;
@@ -281,6 +283,29 @@ function CreatePatientForm(props: CreatePatientFormProps) {
     contactPhone: { body: "", status: true },
   });
   const [saveAttempted, setSaveAttempted] = useState(false);
+  // OGC-1144 slice 2: the admin-authored layout, when present, replaces the
+  // configuration-derived default. null means "still loading or no admin
+  // layout saved yet — fall back to defaultPatientLayout()". We deliberately
+  // do not block rendering on the fetch; the default layout is a safe first
+  // paint and is replaced in-place if a persisted one arrives.
+  const [persistedLayout, setPersistedLayout] = useState<PatientLayout | null>(
+    null,
+  );
+  useEffect(() => {
+    let cancelled = false;
+    fetchPatientLayout().then((result) => {
+      if (cancelled) return;
+      if (result.status === "loaded") {
+        setPersistedLayout(result.layout);
+      }
+      // "empty" and "error" both keep the default layout in place. An error
+      // notification could be added later, but a layout fetch failure must
+      // not block patient registration.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handlePhotoChange = (photo, setFieldValue) => {
     if (setFieldValue) {
@@ -822,11 +847,12 @@ function CreatePatientForm(props: CreatePatientFormProps) {
   // here showed every message twice.
   const embeddedInOrder = Boolean(props.orderFormValues);
 
-  // OGC-1144 slice 1: the form shape is now data. Today's layout mirrors the
-  // former inline JSX bit-for-bit; later slices will persist admin edits of
-  // this same object. Pure derivation from config — safe to recompute every
-  // render (cheap, no state).
-  const layout = defaultPatientLayout(configurationProperties);
+  // OGC-1144 slice 2: prefer the admin-authored layout when one has been
+  // saved (fetched on mount); otherwise mirror the former inline JSX
+  // bit-for-bit via defaults derived from ConfigurationProperties. Pure
+  // derivation from state + config, safe to recompute every render.
+  const layout =
+    persistedLayout ?? defaultPatientLayout(configurationProperties);
   const sectionById = (id: string) => layout.sections.find((s) => s.id === id)!;
   const identitySection = sectionById("identity");
   const emergencyContactSection = sectionById("emergencyContact");
