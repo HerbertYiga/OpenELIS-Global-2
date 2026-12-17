@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+  <!--
+    OGC-1144 slice 2: stores the active PatientLayout authored by an admin.
+    Absence of a row means "render the default layout built from
+    ConfigurationProperties"; one row means "render this persisted layout".
+    layout_json is opaque to the backend — the frontend's PatientLayout
+    schema is the contract.
+  -->
+  <changeSet author="oe" id="162-patient-layout-config-1">
+    <preConditions onFail="MARK_RAN">
+      <not>
+        <tableExists schemaName="clinlims" tableName="patient_layout_config"/>
+      </not>
+    </preConditions>
+    <createSequence schemaName="clinlims" sequenceName="patient_layout_config_seq" startValue="1"/>
+    <createTable schemaName="clinlims" tableName="patient_layout_config">
+      <column name="id" type="bigint" defaultValueSequenceNext="patient_layout_config_seq">
+        <constraints primaryKey="true" nullable="false"/>
+      </column>
+      <column name="layout_json" type="text">
+        <constraints nullable="false"/>
+      </column>
+      <column name="schema_version" type="int" defaultValueNumeric="1">
+        <constraints nullable="false"/>
+      </column>
+      <column name="lastupdated" type="timestamp" defaultValueComputed="now()">
+        <constraints nullable="false"/>
+      </column>
+      <column name="lastupdated_by" type="varchar(50)"/>
+    </createTable>
+    <rollback>
+      <dropTable schemaName="clinlims" tableName="patient_layout_config"/>
+      <dropSequence schemaName="clinlims" sequenceName="patient_layout_config_seq"/>
+    </rollback>
+  </changeSet>
+
+</databaseChangeLog>
